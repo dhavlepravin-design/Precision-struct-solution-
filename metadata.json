@@ -1,0 +1,6 @@
+{
+  "name": "Precision Struct Solution - French Door Designer",
+  "description": "Custom parametric French Door Designer, 3D outward folding preview, 2D CAD elevation drawing, AR room visualization, and downloadable photo quotation calculator by Precision Struct Solution, Pune.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
