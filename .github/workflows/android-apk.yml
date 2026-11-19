@@ -18,31 +18,85 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
 
       - name: Set up JDK 17 (Temurin) with Gradle cache
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
           cache: 'gradle'
 
+      - name: Install dependencies and build web bundle
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
       - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+        run: chmod +x android/gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: release-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: Create GitHub Release
+      - name: Update rolling latest tag for main/manual builds
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -f latest "${{ github.sha }}"
+          git push origin refs/tags/latest --force
+
+      - name: Publish GitHub Release (Version Tag)
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          overwrite_files: true
+          fail_on_unmatched_files: true
           generate_release_notes: true
+          make_latest: 'true'
+
+      - name: Publish GitHub Release (Latest Direct Download)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          name: Latest Android APK Build
+          body: |
+            Automated Android APK build from commit `${{ github.sha }}`.
+
+            **Direct APK Download:**
+            ${{ github.server_url }}/${{ github.repository }}/releases/latest/download/app-debug.apk
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: 'true'
+
+      - name: Output Direct Download Link
+        run: |
+          DIRECT_URL="${{ github.server_url }}/${{ github.repository }}/releases/latest/download/app-debug.apk"
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            DIRECT_URL="${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/app-debug.apk"
+          fi
+          {
+            echo "## Android APK Ready"
+            echo ""
+            echo "- **Direct Download Link:** [$DIRECT_URL]($DIRECT_URL)"
+            echo "- **Workflow Artifact:** \`release-apk\` (available in the Artifacts section below)"
+          } >> "$GITHUB_STEP_SUMMARY"

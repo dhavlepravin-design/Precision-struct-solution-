@@ -1,0 +1,11 @@
+{
+	"appId": "com.precisionstruct.frenchdoordesigner",
+	"appName": "Precision Struct French Door",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"allowMixedContent": false
+	}
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Precision Struct French Door</string>
+    <string name="title_activity_main">Precision Struct French Door</string>
+    <string name="package_name">com.precisionstruct.frenchdoordesigner</string>
+    <string name="custom_url_scheme">com.precisionstruct.frenchdoordesigner</string>
+</resources>
